@@ -1,0 +1,116 @@
+<div class='panel center'>
+  <div class='text-center'>
+    <div>
+      <button id='add-button' class='button'>Add Box</button>
+      <button id='shuffle-button' class='button'>Shuffle</button>
+    </div>
+    <ul class='container'>
+      <li class='item'>Item</li>
+      <li class='item'>Item</li>
+      <li class='item'>Item</li>
+      <li class='item'>Item</li>
+      <li class='item'>Item</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+  // src/main.ts
+  import { gsap } from 'gsap';
+  import { Flip } from 'gsap/Flip';
+
+  gsap.registerPlugin(Flip);
+
+  /* -------------------------
+   Element references
+------------------------- */
+  const container = document.querySelector<HTMLUListElement>('.container');
+  const addButton = document.querySelector<HTMLButtonElement>('#add-button');
+  const shuffleButton =
+    document.querySelector<HTMLButtonElement>('#shuffle-button');
+
+  if (!container || !addButton || !shuffleButton) {
+    throw new Error('No se encontraron elementos requeridos en el DOM.');
+  }
+
+  let state: Flip.FlipState | null = null;
+
+  /* -------------------------
+   Helpers
+------------------------- */
+  function createItem(): HTMLLIElement {
+    const item = document.createElement('li');
+    item.classList.add('item');
+    item.textContent = 'Item';
+    return item;
+  }
+
+  function setState(action: () => void): void {
+    state = Flip.getState('.item, .button');
+    action();
+    animate();
+  }
+
+  function animate(): void {
+    if (!state) return;
+
+    const exiting = gsap.utils.toArray<HTMLElement>('.exiting');
+
+    const timeline = Flip.from(state, {
+      absolute: true,
+      ease: 'power1.inOut',
+      targets: '.item, .button',
+      scale: true,
+      simple: true,
+      onEnter(elements) {
+        return gsap.fromTo(
+          elements,
+          { opacity: 0, scale: 0, xPercent: -100 },
+          { opacity: 1, xPercent: 0, scale: 1, delay: 0.2, duration: 0.3 }
+        );
+      },
+      onLeave(elements) {
+        return gsap.to(elements, {
+          opacity: 0,
+          scale: 0.6,
+          rotation: 10,
+          yPercent: -5,
+          xPercent: 50,
+          ease: 'expo.out'
+        });
+      }
+    });
+
+    timeline.add(() => removeExited(exiting));
+  }
+
+  function removeExited(exited: HTMLElement[]): void {
+    gsap.utils.toArray<HTMLElement>('.item').forEach(item => {
+      if (exited.includes(item)) {
+        item.remove();
+      }
+    });
+  }
+
+  /* -------------------------
+   Event listeners
+------------------------- */
+  container.addEventListener('click', e => {
+    const target = e.target as HTMLElement;
+    if (target.classList.contains('item')) {
+      setState(() => target.classList.add('exiting'));
+    }
+  });
+
+  addButton.addEventListener('click', () => {
+    setState(() => container.prepend(createItem()));
+  });
+
+  shuffleButton.addEventListener('click', () => {
+    setState(() => {
+      gsap.utils
+        .shuffle(gsap.utils.toArray<HTMLElement>('.item'))
+        .forEach(item => container.append(item));
+    });
+  });
+</script>
